@@ -39,6 +39,7 @@ release waits 3 days before Renovate proposes it.
 | ----------------------- | -------------------------------- | ------------------------------------------------------------------------------------------- |
 | Development and runtime | Changes `package-lock.json` only | Replaces the range                                                                          |
 | Peer                    | Changes `package-lock.json` only | Replaces the range and drops the previous major: labeled `breaking`, release it as breaking |
+| npm `overrides`         | Raises the range                 | Replaces the range                                                                          |
 
 Three things in `mise.toml` follow their own rules:
 
