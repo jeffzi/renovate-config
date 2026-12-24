@@ -1,0 +1,92 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Shared dependency update rules.",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    ":semanticCommits",
+    ":semanticCommitTypeAll(build)"
+  ],
+  "timezone": "UTC",
+  "schedule": ["* 0-8 * * 1"],
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
+  "rangeStrategy": "update-lockfile",
+  "vulnerabilityAlerts": {
+    "enabled": false
+  },
+  "packageRules": [
+    {
+      "matchManagers": ["npm", "mise"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "npm packages and mise tools"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "groupName": "GitHub Actions"
+    },
+    {
+      "description": "`node` in mise.toml has to follow @types/node by hand: no manager proposes its major.",
+      "matchPackageNames": ["@types/node"],
+      "matchUpdateTypes": ["major"],
+      "prBodyNotes": [
+        "Before merging, set `node` in `mise.toml` to the same major and run `task update-mise-lock`."
+      ]
+    },
+    {
+      "description": "An in-range update of an override makes Renovate add the package to the lockfile as a direct dependency.",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["overrides"],
+      "rangeStrategy": "replace"
+    },
+    {
+      "description": "A new peer major drops the previous one for users.",
+      "matchDepTypes": ["peerDependencies"],
+      "matchUpdateTypes": ["major"],
+      "addLabels": ["breaking"],
+      "prBodyNotes": ["This drops the previous major for users. Release it as a breaking change."]
+    },
+    {
+      "description": "Listed on the Dependency Dashboard only: a pull request would leave mise.lock behind.",
+      "matchManagers": ["custom.regex"],
+      "matchDepTypes": ["mise-major"],
+      "rangeStrategy": "replace",
+      "dependencyDashboardApproval": true,
+      "prBodyNotes": ["Before merging, run `task update-mise-lock` on this branch."]
+    },
+    {
+      "description": "Monthly, because each bump makes everyone upgrade mise.",
+      "matchManagers": ["custom.regex"],
+      "matchDepTypes": ["mise-min-version"],
+      "schedule": ["* 0-8 1 * *"],
+      "separateMajorMinor": false
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Majors of the tools in mise.toml, which the mise manager never proposes.",
+      "managerFilePatterns": ["/(^|/)mise\\.toml$/"],
+      "matchStrings": [
+        "\"(?<depName>(?:aqua|pypi):(?<packageName>[^\"/]+/[^\"]+))\" = \"(?<currentValue>\\d+)\""
+      ],
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "npm",
+      "extractVersionTemplate": "^(?:[a-z]+-)?v?(?<version>\\d.*)$",
+      "depTypeTemplate": "mise-major"
+    },
+    {
+      "customType": "regex",
+      "description": "The mise release that CI installs.",
+      "managerFilePatterns": ["/(^|/)mise\\.toml$/"],
+      "matchStrings": ["min_version = \"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "mise",
+      "packageNameTemplate": "jdx/mise",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver",
+      "extractVersionTemplate": "^v(?<version>.+)$",
+      "depTypeTemplate": "mise-min-version"
+    }
+  ]
+}
